@@ -1,0 +1,16 @@
+# Level 1 only — install these first
+opencv-python>=4.10.0
+numpy>=1.26.0
+pillow>=10.4.0
+ultralytics>=8.3.0
+torch>=2.2.0
+torchvision>=0.17.0
+tqdm>=4.66.0
+pyyaml>=6.0.0
+fastapi>=0.114.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.9.0
+pydantic-settings>=2.4.0
+pytest>=8.3.0
+httpx>=0.27.0

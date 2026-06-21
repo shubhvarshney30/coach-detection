@@ -1,0 +1,17 @@
+# Normalize line endings for cross-platform clones
+* text=auto eol=lf
+
+# Windows scripts may need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets (if ever force-added)
+*.pt binary
+*.pth binary
+*.onnx binary
+*.zip binary
+*.mp4 binary
+*.jpg binary
+*.jpeg binary
+*.png binary

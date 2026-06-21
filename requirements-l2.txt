@@ -1,0 +1,4 @@
+# Level 2 & 3 — coach-type OCR (install after requirements-l1.txt)
+-r requirements-l1.txt
+easyocr>=1.7.0
+rapidocr-onnxruntime>=1.2.3

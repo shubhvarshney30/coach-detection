@@ -1,0 +1,6 @@
+names:
+  0: coach
+  1: coach-label
+path: .
+train: images/train
+val: images/val

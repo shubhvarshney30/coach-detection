@@ -1,0 +1,107 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+*.manifest
+*.spec
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.Desktop
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Secrets & local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Application runtime (generated locally) ---
+atcr.db
+atcr.db-journal
+*.log
+
+# --- ML weights & exports (download or train locally) ---
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.mlmodel
+*.weights
+*.ckpt
+*.safetensors
+
+# --- Large media (videos, images, archives) ---
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.wmv
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# --- Training / inference artifacts ---
+runs/
+wandb/
+mlruns/
+outputs/*
+!outputs/.gitkeep
+
+# --- User uploads & API scratch space ---
+uploads/*
+!uploads/.gitkeep
+
+# --- Trained models directory ---
+models/*
+!models/.gitkeep
+!models/yolo_coach.pt
+
+# --- Raw videos & extracted frames ---
+data/raw_videos/*
+!data/raw_videos/.gitkeep
+data/frames/*
+!data/frames/.gitkeep
+
+# --- Ground truth (user fills in locally; template is tracked) ---
+data/ground_truth.json
+
+# --- Datasets (multi-GB; download via DATASETS.md / Roboflow) ---
+data/detection_dataset/*
+!data/detection_dataset/data.yaml

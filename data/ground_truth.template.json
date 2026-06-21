@@ -1,0 +1,30 @@
+{
+  "description": "Manual coach counts for Level 1 gate evaluation. Fill in coach_count by watching each video.",
+  "videos": [
+    {
+      "path": "data/raw_videos/video1.mp4",
+      "coach_count": 0,
+      "notes": "Replace with actual filename and count",
+      "type_breakdown": {
+        "sleeper": 0,
+        "ac_3tier": 0,
+        "ac_2tier": 0,
+        "ac_1tier": 0,
+        "general": 0,
+        "power": 0,
+        "engine": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "path": "data/raw_videos/video2.mp4",
+      "coach_count": 0,
+      "notes": ""
+    },
+    {
+      "path": "data/raw_videos/video3.mp4",
+      "coach_count": 0,
+      "notes": ""
+    }
+  ]
+}

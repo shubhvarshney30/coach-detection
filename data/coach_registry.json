@@ -1,0 +1,20 @@
+{
+  "_description": "Coach number to coach_type mapping. Grows via scripts/build_registry.py.",
+  "194321": "sleeper",
+  "194322": "sleeper",
+  "194323": "sleeper",
+  "174551": "sleeper",
+  "174552": "sleeper",
+  "214786": "ac_3tier",
+  "214787": "ac_3tier",
+  "194350": "ac_3tier",
+  "194351": "ac_3tier",
+  "125001": "ac_2tier",
+  "125002": "ac_2tier",
+  "110001": "ac_1tier",
+  "110002": "ac_1tier",
+  "300101": "general",
+  "300102": "general",
+  "400201": "power",
+  "400202": "power"
+}
