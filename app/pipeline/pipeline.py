@@ -54,6 +54,13 @@ class TypePipelineResult:
     coach_track_count: int = 0
     fallback_count: int = 0
     type_counts: Dict[str, int] = field(default_factory=dict)
+    composition: list = field(default_factory=list)
+    composition_coach_count: int = 0
+    composition_known_count: int = 0
+    composition_coverage: float = 0.0
+    inferred_count: int = 0
+    template_filled_count: int = 0
+    counts_match_total: bool = False
     label_reads: list = field(default_factory=list)
     unknown_coach_tracks: list = field(default_factory=list)
     track_summary: Dict[str, int] = field(default_factory=dict)
@@ -199,6 +206,13 @@ def run_level2_pipeline(
         coach_track_count=type_result.coach_track_count,
         fallback_count=type_result.fallback_count,
         type_counts=type_result.type_counts,
+        composition=[c.as_dict() for c in type_result.composition],
+        composition_coach_count=len(type_result.composition),
+        composition_known_count=type_result.composition_known_count,
+        composition_coverage=type_result.composition_coverage,
+        inferred_count=type_result.inferred_count,
+        template_filled_count=type_result.template_filled_count,
+        counts_match_total=type_result.counts_match_total,
         label_reads=[r.as_dict() for r in type_result.label_reads],
         unknown_coach_tracks=type_result.unknown_coach_tracks,
         track_summary=type_result.track_summary,

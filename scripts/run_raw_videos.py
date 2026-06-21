@@ -60,6 +60,19 @@ def main() -> None:
             print("  type_counts:")
             for coach_type, count in data["type_counts"].items():
                 print(f"    {coach_type:<12} {count}")
+            if data.get("inferred_count"):
+                print(f"  inferred:     {data['inferred_count']}")
+            if data.get("composition_coverage") is not None:
+                print(f"  coverage:     {data['composition_coverage']:.0%} ({data.get('composition_known_count', '?')}/{data['total_coaches']})")
+            if data.get("counts_match_total"):
+                print("  reconcile:    yes")
+            comp = data.get("composition") or []
+            if comp:
+                preview = ", ".join(
+                    f"{e.get('coach_code') or '?'}{'*' if e.get('inferred') else ''}"
+                    for e in comp[:8]
+                )
+                print(f"  composition:  {preview}" + (" ..." if len(comp) > 8 else ""))
         print(f"  saved: {out_path}")
         if save_debug:
             debug_path = out_dir / f"{video.stem}_debug.mp4"

@@ -56,12 +56,32 @@ def main():
 
     print("\n--- TYPE COUNT RESULT ---")
     print(f"  Total coaches:      {result.total_coaches}")
+    print(f"  Composition slots:  {result.composition_coach_count}")
+    print(f"  Known / coverage:   {result.composition_known_count} / {result.composition_coverage:.0%}")
+    if result.counts_match_total:
+        print("  Counts reconcile:   yes (sum(type_counts) == total_coaches)")
     print(f"  Label ROI tracks:   {result.label_track_count}")
     print(f"  Coach bbox tracks:  {result.coach_track_count}")
     print(f"  Fallback added:     {result.fallback_count}")
-    print("\n  Type breakdown:")
+    print("\n  Type breakdown (from ordered composition):")
     for coach_type, count in result.type_counts.items():
         print(f"    {coach_type:<12} {count}")
+
+    if result.inferred_count:
+        print(f"\n  Inferred coaches: {result.inferred_count}")
+    if result.template_filled_count:
+        print(f"  Template-filled:    {result.template_filled_count}")
+
+    if result.composition:
+        print("\n  Composition (rake order):")
+        for entry in result.composition[:15]:
+            code = entry.get("coach_code") or "—"
+            tag = " [inferred]" if entry.get("inferred") else ""
+            print(
+                f"    {entry['position']:>2}. {entry['coach_type']:<10} ({code}){tag}"
+            )
+        if len(result.composition) > 15:
+            print(f"    ... and {len(result.composition) - 15} more")
 
     if result.label_reads:
         print("\n  Per-track reads:")

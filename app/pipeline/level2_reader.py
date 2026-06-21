@@ -27,9 +27,11 @@ class LabelReadResult:
     coach_code: Optional[str]
     confidence: float
     frame_index: int = 0
+    inferred: bool = False
+    inferred_from: List[str] | None = None
 
     def as_dict(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "track_id": self.track_id,
             "raw_text": self.raw_text,
             "coach_type": self.coach_type.value,
@@ -37,6 +39,10 @@ class LabelReadResult:
             "confidence": round(self.confidence, 4),
             "frame_index": self.frame_index,
         }
+        if self.inferred:
+            out["inferred"] = True
+            out["inferred_from"] = self.inferred_from or []
+        return out
 
 
 def _top_bboxes(track: TrackState, n: int) -> List[BBox]:
