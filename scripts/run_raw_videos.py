@@ -1,6 +1,7 @@
-"""Run coach counting on all videos in data/raw_videos/."""
+"""Run coach counting (Level 1) or type detection (Level 2+3) on all videos in data/raw_videos/."""
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -8,10 +9,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.pipeline.pipeline import run_level1_pipeline
+from app.pipeline.pipeline import run_level1_pipeline, run_level2_pipeline
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Process all videos in data/raw_videos/")
+    parser.add_argument(
+        "--type",
+        action="store_true",
+        help="Run Level 2+3 type detection (OCR + per-type counts) instead of count-only",
+    )
+    parser.add_argument(
+        "--save-debug",
+        action="store_true",
+        help="Save annotated debug video to outputs/",
+    )
+    args = parser.parse_args()
+
     raw = ROOT / "data" / "raw_videos"
     model = str(ROOT / "models" / "yolo_coach.pt")
     out_dir = ROOT / "outputs"
@@ -21,26 +35,50 @@ def main() -> None:
     if not videos:
         raise SystemExit(f"No videos found in {raw}")
 
+    pipeline_fn = run_level2_pipeline if args.type else run_level1_pipeline
+    suffix = "_type_count" if args.type else "_count"
+    save_debug = args.save_debug or args.type
+
     results = []
     for video in videos:
         print(f"\n=== Processing {video.name} ===")
-        result = run_level1_pipeline(
+        result = pipeline_fn(
             job_id=f"raw_{video.stem[:40]}",
             video_path=video,
             model_path=model,
-            save_debug_video=False,
+            save_debug_video=save_debug,
             debug_output_dir=str(out_dir),
         )
         data = result.as_dict()
         results.append(data)
 
-        out_path = out_dir / f"{video.stem}_result.json"
+        out_path = out_dir / f"{video.stem}{suffix}.json"
         out_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        print(f"  status={data['status']} total_coaches={data['total_coaches']}")
-        print(f"  saved: {out_path}")
 
-    summary = {r["video_path"]: r["total_coaches"] for r in results}
-    summary_path = out_dir / "raw_videos_summary.json"
+        print(f"  status={data['status']} total_coaches={data['total_coaches']}")
+        if args.type and data.get("type_counts"):
+            print("  type_counts:")
+            for coach_type, count in data["type_counts"].items():
+                print(f"    {coach_type:<12} {count}")
+        print(f"  saved: {out_path}")
+        if save_debug:
+            debug_path = out_dir / f"{video.stem}_debug.mp4"
+            if debug_path.exists():
+                print(f"  debug: {debug_path}")
+
+    if args.type:
+        summary = {
+            r["video_path"]: {
+                "total_coaches": r["total_coaches"],
+                "type_counts": r.get("type_counts", {}),
+            }
+            for r in results
+        }
+        summary_path = out_dir / "raw_videos_type_summary.json"
+    else:
+        summary = {r["video_path"]: r["total_coaches"] for r in results}
+        summary_path = out_dir / "raw_videos_summary.json"
+
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     print("\n=== SUMMARY ===")

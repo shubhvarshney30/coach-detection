@@ -200,30 +200,25 @@ class LabelReader:
         if crop_bgr.size == 0:
             return OCRResult("", 0.0)
 
-        processed = _preprocess_crop(crop_bgr)
         upscaled = _upscale_bgr(crop_bgr)
-        candidates: List[np.ndarray] = [crop_bgr, upscaled, processed, _preprocess_crop(upscaled)]
+        primary: List[np.ndarray] = [crop_bgr, upscaled]
+        fallback: List[np.ndarray] = [_preprocess_crop(crop_bgr), _preprocess_crop(upscaled)]
 
-        for img in candidates:
-            try:
-                result = self._run_easyocr(img)
-                if result.raw_text:
-                    return result
-            except Exception:
-                continue
+        engines: List[tuple] = []
+        if not self._easyocr_init_failed:
+            engines.append(("easyocr", self._run_easyocr))
+        engines.append(("rapidocr", self._run_rapidocr))
+        engines.append(("tesseract", self._run_tesseract))
 
-        for img in candidates:
-            try:
-                result = self._run_rapidocr(img)
-                if result.raw_text:
-                    return result
-            except Exception:
-                continue
-
-        for img in candidates:
-            result = self._run_tesseract(img)
-            if result.raw_text:
-                return result
+        for run in (primary, fallback):
+            for img in run:
+                for _name, fn in engines:
+                    try:
+                        result = fn(img)
+                        if result.raw_text:
+                            return result
+                    except Exception:
+                        continue
 
         return OCRResult("", 0.0)
 
