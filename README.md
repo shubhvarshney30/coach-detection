@@ -25,16 +25,127 @@ Works on **Windows**, **macOS**, and **Linux**. Requires **Python 3.10+**.
 ```powershell
 git clone https://github.com/brainRottedCoder/coach-detection.git
 cd coach-detection
-.\setup.ps1          # Windows — or: bash setup.sh on macOS/Linux
+.\setup.ps1 -WithTypeDetection    # Windows — or: bash setup.sh --with-type-detection
 ```
 
 Place your video in `data/raw_videos/`, then run:
 
 ```powershell
+.\venv\Scripts\Activate.ps1       # macOS/Linux: source venv/bin/activate
 python scripts/run_count.py --video data/raw_videos/YOUR_VIDEO.mp4 --save-debug
 ```
 
-Results are saved to `outputs/YOUR_VIDEO_count.json`. With `--save-debug`, an annotated video is written to `outputs/`.
+Results are saved to `outputs/YOUR_VIDEO_count.json`. With `--save-debug`, an annotated video is written to `outputs/YOUR_VIDEO_debug.mp4`.
+
+---
+
+## Client guide — full commands
+
+Copy-paste workflow from clone to debug video + JSON output.
+
+### One-time setup (first run only)
+
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/brainRottedCoder/coach-detection.git
+cd coach-detection
+.\setup.ps1 -WithTypeDetection
+```
+
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/brainRottedCoder/coach-detection.git
+cd coach-detection
+bash setup.sh --with-type-detection
+```
+
+**Manual setup** (if skipping the setup script):
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1          # macOS/Linux: source venv/bin/activate
+pip install -r requirements-l1.txt
+pip install -r requirements-l2.txt
+python scripts/download_model.py
+python scripts/download_ocr_models.py --rapidocr-only
+```
+
+### Before each run
+
+1. Copy your video into `data/raw_videos/`
+2. Activate the virtual environment:
+
+```powershell
+cd coach-detection
+.\venv\Scripts\Activate.ps1          # macOS/Linux: source venv/bin/activate
+```
+
+### Option A — Count coaches + debug video
+
+```powershell
+python scripts/run_count.py --video data/raw_videos/YOUR_VIDEO.mp4 --save-debug
+```
+
+**Outputs:**
+
+| File | Description |
+|------|-------------|
+| `outputs/YOUR_VIDEO_count.json` | Coach count result |
+| `outputs/YOUR_VIDEO_debug.mp4` | Annotated video (boxes, track IDs, live count) |
+
+### Option B — Count + coach types (Sleeper, AC, etc.) + debug video
+
+```powershell
+python scripts/run_type_count.py --video data/raw_videos/YOUR_VIDEO.mp4 --save-debug
+```
+
+**Outputs:**
+
+| File | Description |
+|------|-------------|
+| `outputs/YOUR_VIDEO_type_count.json` | Total count + `type_counts` (sleeper, ac_3tier, ac_2tier, ac_1tier, power, unknown) |
+| `outputs/YOUR_VIDEO_debug.mp4` | Annotated video |
+
+### Option C — Process all videos in `data/raw_videos/` at once
+
+**Count only:**
+
+```powershell
+python scripts/run_raw_videos.py --save-debug
+```
+
+**Count + types** (also saves debug videos automatically):
+
+```powershell
+python scripts/run_raw_videos.py --type
+```
+
+**Outputs:**
+
+| File | Description |
+|------|-------------|
+| `outputs/<video>_count.json` or `*_type_count.json` | One JSON per video |
+| `outputs/<video>_debug.mp4` | One annotated video per video |
+| `outputs/raw_videos_summary.json` or `raw_videos_type_summary.json` | Combined summary |
+
+### Open results after a run
+
+```powershell
+explorer outputs
+start outputs\YOUR_VIDEO_debug.mp4
+```
+
+### Quick reference
+
+| Goal | Command |
+|------|---------|
+| Setup (once) | `.\setup.ps1 -WithTypeDetection` |
+| Single video — count + debug | `python scripts/run_count.py --video data/raw_videos/VIDEO.mp4 --save-debug` |
+| Single video — types + debug | `python scripts/run_type_count.py --video data/raw_videos/VIDEO.mp4 --save-debug` |
+| All videos — count + debug | `python scripts/run_raw_videos.py --save-debug` |
+| All videos — types + debug | `python scripts/run_raw_videos.py --type` |
 
 ---
 
@@ -98,8 +209,11 @@ Writes `outputs/<video>_type_count.json` with per-type breakdown and OCR reads.
 ### Process all videos in a folder
 
 ```powershell
-python scripts/run_raw_videos.py
+python scripts/run_raw_videos.py --save-debug          # count only
+python scripts/run_raw_videos.py --type                # count + types + debug videos
 ```
+
+See [Client guide — full commands](#client-guide--full-commands) above for setup and output details.
 
 ### Debug visualisation
 
