@@ -17,11 +17,10 @@ from app.pipeline.sequence_infer import (
     SequenceInferrer,
     type_counts_from_composition,
 )
+from app.pipeline.track_deduper import dedupe_body_tracks
 from app.pipeline.track_state import TrackState
 from app.pipeline.type_normaliser import CoachType
 
-# Max frame gap to treat two body tracks as the same physical coach
-_BODY_DEDUP_FRAMES = 80
 # Frame tolerance when pairing label plate to coach body
 _PAIR_FRAME_TOLERANCE = 40
 
@@ -110,7 +109,7 @@ class RakeComposer:
             )
 
         unpaired = [b for b in body_tracks if b.track_id not in used_bodies]
-        fallback_bodies = self._dedupe_body_tracks(unpaired)
+        fallback_bodies = dedupe_body_tracks(unpaired)
         fallback_bodies = sorted(fallback_bodies, key=lambda t: t.first_frame)
 
         for body in fallback_bodies:
@@ -192,18 +191,6 @@ class RakeComposer:
                 best_score = score
                 best = body
         return best
-
-    def _dedupe_body_tracks(self, bodies: List[TrackState]) -> List[TrackState]:
-        if not bodies:
-            return []
-        sorted_bodies = sorted(bodies, key=lambda t: t.first_frame)
-        clusters: List[List[TrackState]] = []
-        for body in sorted_bodies:
-            if not clusters or body.first_frame - clusters[-1][0].first_frame > _BODY_DEDUP_FRAMES:
-                clusters.append([body])
-            else:
-                clusters[-1].append(body)
-        return [max(cluster, key=lambda t: t.frames_seen) for cluster in clusters]
 
     def _resize_slots(self, slots: List[_CoachSlot], target: int) -> List[_CoachSlot]:
         if target <= 0:

@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from app.config import settings
+from app.config import settings
+from app.pipeline.multi_train_pipeline import run_multi_train_pipeline
 from app.pipeline.pipeline import run_level2_pipeline
 
 
@@ -65,14 +67,22 @@ def process_video_count(job_id: str, video_path: str, store: JobStore) -> None:
     """
     store.update(job_id, status="PROCESSING")
 
-    result = run_level2_pipeline(
-        job_id=job_id,
-        video_path=video_path,
-        save_debug_video=False,
-    )
+    if settings.MULTI_TRAIN_ENABLED:
+        result = run_multi_train_pipeline(
+            job_id=job_id,
+            video_path=video_path,
+            save_debug_video=False,
+        )
+        suffix = "multi_train"
+    else:
+        result = run_level2_pipeline(
+            job_id=job_id,
+            video_path=video_path,
+            save_debug_video=False,
+        )
+        suffix = "type_count"
 
-    # Persist result JSON
-    out_path = store.output_dir / f"{job_id}_type_count.json"
+    out_path = store.output_dir / f"{job_id}_{suffix}.json"
     out_path.write_text(json.dumps(result.as_dict(), indent=2), encoding="utf-8")
 
     if result.status == "COMPLETED":

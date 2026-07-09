@@ -51,6 +51,11 @@ def main():
         "coach_track_count": result.coach_track_count,
         "fallback_count": result.fallback_count,
         "unknown_coach_tracks": result.unknown_coach_tracks,
+        "deduped_body_count": result.deduped_body_count,
+        "line_cross_count": result.line_cross_count,
+        "count_confidence": result.count_confidence,
+        "count_methods": result.count_methods,
+        "loco_filtered_ids": result.loco_filtered_ids,
     }
 
     out_dir = ROOT / args.output
@@ -63,6 +68,13 @@ def main():
     print(f"  Label ROI tracks:   {result.label_track_count}")
     print(f"  Coach bbox tracks:  {result.coach_track_count}")
     print(f"  Fallback added:     {result.fallback_count}")
+    print(f"  Deduped bodies:     {result.deduped_body_count}")
+    print(f"  Line crossings:     {result.line_cross_count}")
+    print(f"  Confidence:         {result.count_confidence}")
+    if result.count_methods:
+        print(f"  Methods:            {result.count_methods}")
+    if result.loco_filtered_ids:
+        print(f"  Loco filtered IDs:  {result.loco_filtered_ids}")
     if result.unknown_coach_tracks:
         print(f"  Unknown tracks:     {result.unknown_coach_tracks}")
     print(f"\nSaved: {out_path}")

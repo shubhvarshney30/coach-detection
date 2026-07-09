@@ -52,7 +52,7 @@ def test_no_double_count_same_id():
 
 def test_fallback_to_coach_when_no_labels():
     """If no labels are detected, count via coach body tracks."""
-    c = CoachCounter(min_track_frames=5)
+    c = CoachCounter(min_track_frames=5, min_track_frames_body=5)
     for tid in [1, 2, 3, 4]:
         feed(c, tid, CLASS_COACH, 20)
     result = c.finalize()
@@ -62,17 +62,18 @@ def test_fallback_to_coach_when_no_labels():
 
 
 def test_fallback_partial_labels():
-    """When labels cover < 70% of coaches, trust coach count."""
-    c = CoachCounter(min_track_frames=5)
-    # 5 coach body tracks
+    """When labels are sparse, unpaired-body fallback is capped (~30% of labels)."""
+    c = CoachCounter(min_track_frames=5, min_track_frames_body=5)
     for tid in range(1, 6):
         feed(c, tid, CLASS_COACH, 20)
-    # only 2 label tracks (40% — below 70% threshold)
     for tid in [10, 11]:
         feed(c, tid, CLASS_LABEL, 20)
     result = c.finalize()
-    # should use coach count (5) as the primary
-    assert result.total_coaches == 5
+    assert result.label_track_count == 2
+    assert result.coach_track_count == 5
+    # 2 labels + capped fallback (max 1 = 30% of 2) => <= 3, not 2+3=5
+    assert result.total_coaches <= 3
+    assert result.fallback_count <= 1
 
 
 def test_label_and_coach_same_count():

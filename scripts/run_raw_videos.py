@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.pipeline.pipeline import run_level1_pipeline, run_level2_pipeline
+from app.pipeline.multi_train_pipeline import run_multi_train_pipeline
 
 
 def main() -> None:
@@ -18,6 +19,11 @@ def main() -> None:
         "--type",
         action="store_true",
         help="Run Level 2+3 type detection (OCR + per-type counts) instead of count-only",
+    )
+    parser.add_argument(
+        "--multi-train",
+        action="store_true",
+        help="Run multi-train segmentation with per-train counts and types",
     )
     parser.add_argument(
         "--save-debug",
@@ -35,9 +41,13 @@ def main() -> None:
     if not videos:
         raise SystemExit(f"No videos found in {raw}")
 
-    pipeline_fn = run_level2_pipeline if args.type else run_level1_pipeline
-    suffix = "_type_count" if args.type else "_count"
-    save_debug = args.save_debug or args.type
+    if args.multi_train:
+        pipeline_fn = run_multi_train_pipeline
+        suffix = "_multi_train"
+    else:
+        pipeline_fn = run_level2_pipeline if args.type else run_level1_pipeline
+        suffix = "_type_count" if args.type else "_count"
+    save_debug = args.save_debug or args.type or args.multi_train
 
     results = []
     for video in videos:
@@ -55,8 +65,15 @@ def main() -> None:
         out_path = out_dir / f"{video.stem}{suffix}.json"
         out_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
-        print(f"  status={data['status']} total_coaches={data['total_coaches']}")
-        if args.type and data.get("type_counts"):
+        print(f"  status={data['status']} total_coaches={data.get('total_coaches_all_trains', data.get('total_coaches'))}")
+        if args.multi_train and data.get("trains"):
+            print(f"  train_count={data['train_count']}")
+            for t in data["trains"]:
+                print(
+                    f"    T{t['train_id']} {t['lane']} {t['direction']}: "
+                    f"{t['total_coaches']} coaches"
+                )
+        elif args.type and data.get("type_counts"):
             print("  type_counts:")
             for coach_type, count in data["type_counts"].items():
                 print(f"    {coach_type:<12} {count}")
@@ -75,11 +92,32 @@ def main() -> None:
                 print(f"  composition:  {preview}" + (" ..." if len(comp) > 8 else ""))
         print(f"  saved: {out_path}")
         if save_debug:
-            debug_path = out_dir / f"{video.stem}_debug.mp4"
+            if args.multi_train:
+                debug_path = out_dir / f"{video.stem}_multi_debug.mp4"
+            else:
+                debug_path = out_dir / f"{video.stem}_debug.mp4"
             if debug_path.exists():
                 print(f"  debug: {debug_path}")
 
-    if args.type:
+    if args.multi_train:
+        summary = {
+            r["video_path"]: {
+                "train_count": r["train_count"],
+                "total_coaches_all_trains": r["total_coaches_all_trains"],
+                "trains": [
+                    {
+                        "train_id": t["train_id"],
+                        "total_coaches": t["total_coaches"],
+                        "lane": t["lane"],
+                        "direction": t["direction"],
+                    }
+                    for t in r.get("trains", [])
+                ],
+            }
+            for r in results
+        }
+        summary_path = out_dir / "raw_videos_multi_train_summary.json"
+    elif args.type:
         summary = {
             r["video_path"]: {
                 "total_coaches": r["total_coaches"],

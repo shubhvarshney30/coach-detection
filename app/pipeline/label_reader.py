@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 
 from app.config import settings
+from app.gpu import resolve_ocr_gpu
 
 
 @dataclass
@@ -98,11 +99,11 @@ class LabelReader:
     def __init__(
         self,
         languages: Optional[List[str]] = None,
-        gpu: bool = False,
+        gpu: bool | None = None,
         crop_pad: float | None = None,
     ):
         self.languages = languages or _parse_languages(settings.OCR_LANGUAGES)
-        self.gpu = gpu
+        self.gpu = resolve_ocr_gpu(gpu)
         self.crop_pad = crop_pad if crop_pad is not None else settings.OCR_CROP_PAD
         self._easyocr_reader = None
         self._easyocr_init_failed = not _easyocr_models_ready(self.languages)

@@ -5,7 +5,8 @@ Pipeline per video:
   1. YOLO detects coach + coach-label boxes every frame
   2. ByteTrack assigns persistent track IDs
   3. TrackStateManager records each ID's lifecycle
-  4. CoachCounter produces final count using label ROIs as primary anchor
+  4. LineCrossCounter counts centroid crossings (primary signal)
+  5. CoachCounter ensembles line-cross + deduped bodies + labels
 
 ByteTrack config: cfg/bytetrack_coach.yaml (tuned for side-view station footage)
 """
@@ -17,7 +18,9 @@ from typing import Any, Dict, List, Optional
 from ultralytics import YOLO
 
 from app.config import settings
+from app.gpu import resolve_yolo_device
 from app.pipeline.counter import CoachCounter, CountResult
+from app.pipeline.line_cross_counter import LineCrossCounter
 from app.pipeline.track_state import TrackStateManager
 from app.pipeline.video_loader import get_video_metadata
 from app.pipeline.visualiser import (
@@ -69,9 +72,9 @@ class CoachTracker:
     """
     Runs YOLO + ByteTrack on a video and returns coach count + track details.
 
-    Primary counting anchor: coach-label ROI tracks (paper technique from
-    Laroca et al. arXiv:2010.16307 — achieved 100% counting accuracy).
-    Fallback: full coach body tracks when label plate is not visible.
+    Primary counting signal: virtual line-crossing (global debounce).
+    Secondary: geometrically deduped coach body tracks.
+    Tertiary: coach-label tracks (capped unpaired-body fallback).
     """
 
     def __init__(
@@ -90,11 +93,14 @@ class CoachTracker:
                 "Or place pretrained weights in models/yolo_coach.pt"
             )
         self.model = YOLO(path)
+        self.device = resolve_yolo_device(settings.YOLO_DEVICE)
         self.tracker_cfg = tracker_cfg or (
             BYTETRACK_CFG if Path(BYTETRACK_CFG).exists() else "bytetrack.yaml"
         )
         self.conf = conf
         self.iou = iou
+        self._last_counter: Optional[CoachCounter] = None
+        self._last_state_mgr: Optional[TrackStateManager] = None
 
     # ------------------------------------------------------------------
     # Main method
@@ -122,6 +128,7 @@ class CoachTracker:
         CountResult with total_coaches, per-class track counts, and per-track details
         """
         video_path = Path(video_path)
+        meta = get_video_metadata(video_path)
 
         # ── State machine tracks every ID's lifecycle ──────────────────
         state_mgr = TrackStateManager(min_frames=min_track_frames)
@@ -134,6 +141,11 @@ class CoachTracker:
             class_coach_label=settings.CLASS_COACH_LABEL,
         )
 
+        line_counter = LineCrossCounter(
+            frame_width=meta.width,
+            fps=meta.fps,
+        )
+
         # ── stream=True: process one frame at a time (memory-efficient) ─
         results = self.model.track(
             source=str(video_path),
@@ -141,6 +153,7 @@ class CoachTracker:
             persist=True,       # keep track IDs between frames
             conf=self.conf,
             iou=self.iou,
+            device=self.device,
             stream=True,
             verbose=False,
         )
@@ -148,7 +161,6 @@ class CoachTracker:
         class_names = dict(self.model.names)
         debug_writer: Optional[DebugVideoWriter] = None
         if save_debug_video:
-            meta = get_video_metadata(video_path)
             out_dir = Path(debug_output_dir or settings.OUTPUT_DIR)
             out_dir.mkdir(parents=True, exist_ok=True)
             debug_writer = DebugVideoWriter(
@@ -187,6 +199,8 @@ class CoachTracker:
                         frame_index=frame_idx,
                     )
 
+                line_counter.update_frame(frame_idx, detections)
+
                 if debug_writer is not None and result.orig_img is not None:
                     vis = draw_detections(result.orig_img, detections, class_names)
                     vis = draw_count_banner(
@@ -203,15 +217,30 @@ class CoachTracker:
                 debug_writer.close()
 
         # ── Finalise ────────────────────────────────────────────────────
-        count_result = counter.finalize()
+        line_cross_result = line_counter.finalize()
+        body_states = [
+            t
+            for t in state_mgr.get_by_class(settings.CLASS_COACH)
+            if t.frames_seen >= settings.MIN_TRACK_FRAMES_BODY
+        ]
+        label_states = state_mgr.coach_label_tracks()
+        count_result = counter.finalize(
+            body_track_states=body_states,
+            label_track_states=label_states,
+            line_cross_count=line_cross_result.crossings,
+        )
 
         # Attach full track details for downstream use (Level 2/3 will need them)
-        count_result.label_track_details = state_mgr.coach_label_tracks()
+        count_result.label_track_details = label_states
         count_result.ocr_label_track_details = state_mgr.label_tracks_for_ocr(
             min_frames=settings.MIN_OCR_TRACK_FRAMES,
         )
-        count_result.coach_track_details = state_mgr.coach_body_tracks()
+        count_result.coach_track_details = body_states
         count_result.track_summary = state_mgr.summary()
+        count_result.all_track_states = state_mgr.get_all()
+
+        self._last_counter = counter
+        self._last_state_mgr = state_mgr
 
         return count_result
 

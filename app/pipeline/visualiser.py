@@ -21,6 +21,21 @@ COLOURS = {
 }
 DEFAULT_COLOUR = (180, 180, 180)
 
+TRAIN_COLOURS = {
+    1: (0, 200, 0),
+    2: (255, 120, 0),
+    3: (200, 0, 200),
+    4: (0, 180, 255),
+}
+TRAIN_DEFAULT_COLOUR = (120, 120, 120)
+
+DIRECTION_ARROWS = {
+    "left_to_right": "->",
+    "right_to_left": "<-",
+    "stationary": "||",
+    "unknown": "?",
+}
+
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 FONT_SCALE = 0.55
 THICKNESS = 2
@@ -78,6 +93,66 @@ def draw_count_banner(
         f"Coach tracks: {coach_tracks}"
     )
     cv2.putText(vis, text, (10, 24), FONT, 0.6, (220, 220, 220), 1)
+    return vis
+
+
+def _train_colour(train_id: int | None) -> Tuple[int, int, int]:
+    if train_id is None:
+        return TRAIN_DEFAULT_COLOUR
+    return TRAIN_COLOURS.get(train_id, TRAIN_DEFAULT_COLOUR)
+
+
+def draw_multi_train_detections(
+    frame: np.ndarray,
+    detections: List[Dict[str, Any]],
+    track_to_train: Dict[int, int],
+    class_names: Optional[Dict[int, str]] = None,
+) -> np.ndarray:
+    """Draw boxes coloured by train passage ID."""
+    vis = frame.copy()
+    for det in detections:
+        x1, y1 = int(det["x1"]), int(det["y1"])
+        x2, y2 = int(det["x2"]), int(det["y2"])
+        cls = det.get("class_id", 0)
+        conf = det.get("confidence", 0.0)
+        tid = det.get("track_id")
+        train_id = track_to_train.get(tid) if tid is not None else None
+        colour = _train_colour(train_id)
+        name = (class_names or {}).get(cls, f"cls{cls}")
+
+        cv2.rectangle(vis, (x1, y1), (x2, y2), colour, THICKNESS)
+
+        prefix = f"T{train_id} " if train_id is not None else ""
+        label = (
+            f"{prefix}ID:{tid} {name} {conf:.2f}"
+            if tid is not None
+            else f"{prefix}{name} {conf:.2f}"
+        )
+        (tw, th), _ = cv2.getTextSize(label, FONT, FONT_SCALE, 1)
+        cv2.rectangle(vis, (x1, y1 - th - 6), (x1 + tw + 4, y1), colour, -1)
+        cv2.putText(vis, label, (x1 + 2, y1 - 3), FONT, FONT_SCALE, (255, 255, 255), 1)
+
+    return vis
+
+
+def draw_multi_train_banner(
+    frame: np.ndarray,
+    frame_idx: int,
+    trains_summary: List[Dict[str, Any]],
+) -> np.ndarray:
+    """Banner showing per-train counts and directions."""
+    vis = frame.copy()
+    banner_h = 40
+    overlay = vis.copy()
+    cv2.rectangle(overlay, (0, 0), (vis.shape[1], banner_h), (20, 20, 20), -1)
+    cv2.addWeighted(overlay, 0.65, vis, 0.35, 0, vis)
+
+    parts = [f"Frame:{frame_idx:>5}"]
+    for t in trains_summary:
+        arrow = DIRECTION_ARROWS.get(t.get("direction", "unknown"), "?")
+        parts.append(f"T{t['train_id']}: {t.get('total_coaches', 0)} {arrow}")
+    text = "   ".join(parts)
+    cv2.putText(vis, text, (10, 26), FONT, 0.55, (220, 220, 220), 1)
     return vis
 
 

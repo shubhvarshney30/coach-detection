@@ -12,6 +12,7 @@ import numpy as np
 from ultralytics import YOLO
 
 from app.config import settings
+from app.gpu import resolve_yolo_device
 
 
 class DetectionResult:
@@ -46,6 +47,7 @@ class CoachDetector:
                 "Run: python train_detector.py"
             )
         self.model = YOLO(path)
+        self.device = resolve_yolo_device(settings.YOLO_DEVICE)
 
     def detect(
         self,
@@ -53,7 +55,9 @@ class CoachDetector:
         conf: float = settings.YOLO_CONF,
         iou: float = settings.YOLO_IOU,
     ) -> DetectionResult:
-        results = self.model(frame, conf=conf, iou=iou, verbose=False)
+        results = self.model(
+            frame, conf=conf, iou=iou, device=self.device, verbose=False
+        )
         boxes = []
         for r in results:
             if r.boxes is None:
