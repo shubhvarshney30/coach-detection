@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from app.config import settings
-from app.config import settings
 from app.pipeline.multi_train_pipeline import run_multi_train_pipeline
 from app.pipeline.pipeline import run_level2_pipeline
+from app.storage.blob import blob_enabled, upload_bytes, upload_file
 
 
 class JobStore:
@@ -51,6 +51,8 @@ class JobStore:
         return job_id
 
     def get(self, job_id: str) -> Optional[Dict[str, Any]]:
+        # Reload so API routers sharing separate instances still see updates.
+        self._jobs = self._load()
         return self._jobs.get(job_id)
 
     def update(self, job_id: str, **fields: Any) -> None:
@@ -83,10 +85,18 @@ def process_video_count(job_id: str, video_path: str, store: JobStore) -> None:
         suffix = "type_count"
 
     out_path = store.output_dir / f"{job_id}_{suffix}.json"
-    out_path.write_text(json.dumps(result.as_dict(), indent=2), encoding="utf-8")
+    payload = result.as_dict()
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    if settings.BLOB_PERSIST_JOB_RESULTS and blob_enabled():
+        upload_bytes(
+            f"jobs/{job_id}/result.json",
+            json.dumps(payload, indent=2, default=str).encode("utf-8"),
+        )
+        upload_file(f"jobs/{job_id}/input{Path(video_path).suffix}", Path(video_path))
 
     if result.status == "COMPLETED":
-        store.update(job_id, status="COMPLETED", result=result.as_dict())
+        store.update(job_id, status="COMPLETED", result=payload)
     else:
         store.update(
             job_id,

@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     SHARP_FRAME_COUNT: int = 5
     DATABASE_URL: str = "sqlite:///./atcr.db"
 
+    # Azure Blob (optional locally; required on Container Apps for model sync)
+    AZURE_STORAGE_CONNECTION_STRING: str = ""
+    AZURE_STORAGE_ACCOUNT_URL: str = ""  # e.g. https://atcrstore.blob.core.windows.net
+    BLOB_CONTAINER: str = "atcr"
+    MODEL_BLOB_PATH: str = "models/yolo_coach.pt"
+    BLOB_SYNC_MODEL_ON_STARTUP: bool = True
+    BLOB_PERSIST_JOB_RESULTS: bool = True
+
+    # Comma-separated origins; empty = allow all (local dev). Production: Vercel URL.
+    CORS_ORIGINS: str = "https://coach-frontend-eta.vercel.app,http://localhost:3000"
+
     # Type detection (OCR) — independent from counting thresholds
     MIN_OCR_TRACK_FRAMES: int = 5
     OCR_FRAME_SAMPLES: int = 5

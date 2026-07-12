@@ -1,0 +1,16 @@
+[Unit]
+Description=ATCR FastAPI backend (coach detection)
+After=network.target
+
+[Service]
+Type=simple
+User=azureuser
+WorkingDirectory=/home/azureuser/coach-detection/atcr-system
+Environment=PATH=/home/azureuser/coach-detection/atcr-system/venv/bin:/usr/bin
+EnvironmentFile=-/home/azureuser/coach-detection/atcr-system/.env
+ExecStart=/home/azureuser/coach-detection/atcr-system/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

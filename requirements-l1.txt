@@ -14,3 +14,6 @@ pydantic>=2.9.0
 pydantic-settings>=2.4.0
 pytest>=8.3.0
 httpx>=0.27.0
+azure-storage-blob>=12.19.0
+azure-identity>=1.15.0
+lap>=0.5.12
